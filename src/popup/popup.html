@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ReadOS BYOK Plugin</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 400px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f8faf9;
+      color: #1c2420;
+      font-size: 12.5px;
+    }
+    .header {
+      padding: 11px 14px;
+      background: #ffffff;
+      border-bottom: 1px solid #e4ebe6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand { font-size: 14px; font-weight: 700; color: #21372d; }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #ecefeb;
+      color: #55635c;
+    }
+    .badge.active { background: #e4f3eb; color: #255841; }
+    .container { padding: 11px 13px; display: flex; flex-direction: column; gap: 9px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e3eae5;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-line { font-size: 12px; color: #46574f; line-height: 1.45; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .field label { font-size: 11px; font-weight: 600; color: #415149; }
+    .input-wrap { display: flex; align-items: center; gap: 5px; }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #cfd9d3;
+      border-radius: 7px;
+      font-size: 12px;
+      color: #1c2420;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: #466f5d; }
+    .runtime-seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .rt-btn {
+      border: 1px solid #cfd9d3;
+      background: #fafcfb;
+      border-radius: 8px;
+      padding: 7px 8px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .rt-btn.is-active {
+      border-color: #3d6d58;
+      background: #eaf3ee;
+    }
+    .rt-title { font-size: 11.5px; font-weight: 700; color: #1d352a; }
+    .rt-desc { font-size: 10.5px; color: #5b6d64; }
+    .presets { display: flex; gap: 5px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid #cfd8d3;
+      background: #ffffff;
+      color: #25342c;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f2f5f3; }
+    .btn-danger { color: #9c2b2b; border-color: #ecc9c9; }
+    .btn-primary { background: #466f5d; border-color: #466f5d; color: #ffffff; }
+    .btn-primary:hover { background: #3b5f4f; }
+    .mono-hint {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: #617168;
+    }
+    details { border-top: 1px dashed #e1e8e3; padding-top: 7px; }
+    details summary {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #3d574a;
+      cursor: pointer;
+      user-select: none;
+    }
+    .details-body { margin-top: 7px; display: flex; flex-direction: column; gap: 7px; }
+    .msg {
+      font-size: 11.5px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      background: #eef5f1;
+      color: #244a39;
+      border: 1px solid #d5e4dc;
+      display: none;
+    }
+    .msg.error { background: #fdf1f1; color: #8b2424; border-color: #f2cfcf; }
+    .footer-note { font-size: 11px; color: #6b7b72; text-align: center; padding-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">ReadOS BYOK 免费版</div>
+    <div id="statusBadge" class="badge">原生模式</div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <div id="tabStatusText" class="status-line">正在读取当前标签页状态...</div>
+      <div class="row">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:600;">
+          <input id="enabledToggle" type="checkbox" />
+          <span>开启 BYOK 免费版（关闭即原生 ReadOS）</span>
+        </label>
+        <button type="button" class="btn" id="openInPageBtn">页内向导</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label>运行引擎（JS Runtime vs Kernel Runtime · 按需懒加载）</label>
+        <div class="runtime-seg">
+          <button type="button" class="rt-btn" id="rtJsBtn" data-rt="js">
+            <span class="rt-title">JS Runtime（推荐）</span>
+            <span class="rt-desc">just-bash · 零下载秒开</span>
+          </button>
+          <button type="button" class="rt-btn" id="rtKernelBtn" data-rt="kernel">
+            <span class="rt-title">Kernel Runtime</span>
+            <span class="rt-desc">unkernel Wasm · ~11MB</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="presets">
+        <button type="button" class="btn" id="presetDeepSeek">DeepSeek</button>
+        <button type="button" class="btn" id="presetOpenAI">OpenAI</button>
+        <button type="button" class="btn" id="presetAnthropic">Anthropic</button>
+        <button type="button" class="btn" id="presetResponses">Responses</button>
+        <button type="button" class="btn" id="presetLocal">8787 网关</button>
+      </div>
+
+      <div class="field">
+        <label for="endpointInput">API Base URL</label>
+        <input id="endpointInput" type="text" placeholder="https://api.deepseek.com/v1" />
+      </div>
+      <div class="field">
+        <label for="apiKeyInput">API Key（必填，支持直接粘贴）</label>
+        <div class="input-wrap">
+          <input id="apiKeyInput" type="password" placeholder="输入 sk-..." />
+          <button type="button" class="btn" id="toggleKeyBtn">显示</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field" style="flex:1;">
+          <label for="profileSelect">当前选中模型 (<span id="profileCount">0</span>)</label>
+          <select id="profileSelect"></select>
+        </div>
+        <div style="display:flex;gap:5px;padding-top:14px;">
+          <button type="button" class="btn" id="addProfileBtn">+ 新增</button>
+          <button type="button" class="btn btn-danger" id="deleteProfileBtn">删除</button>
+        </div>
+      </div>
+      <div class="mono-hint">自动生成 ID: <span id="profileIdLabel">-</span></div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="displayNameInput">显示名称（DOM 列展示）</label>
+          <input id="displayNameInput" type="text" placeholder="DeepSeek Chat" />
+        </div>
+        <div class="field">
+          <label for="apiTypeSelect">接口协议</label>
+          <select id="apiTypeSelect">
+            <option value="chat_completions">Chat Completions</option>
+            <option value="anthropic">Anthropic (/v1/messages)</option>
+            <option value="responses">Responses (/v1/responses)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="modelInput">上游模型名 (model)</label>
+          <input id="modelInput" type="text" placeholder="deepseek-chat" />
+        </div>
+        <div class="field">
+          <label for="effortSelect">思考强度</label>
+          <select id="effortSelect">
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+            <option value="xhigh">xhigh</option>
+            <option value="max">max</option>
+          </select>
+        </div>
+      </div>
+
+      <details>
+        <summary>全局默认回退网关（子模型留空时使用）</summary>
+        <div class="details-body">
+          <div class="field">
+            <label for="globalEndpointInput">默认 API Base URL</label>
+            <input id="globalEndpointInput" type="text" placeholder="https://api.deepseek.com/v1" />
+          </div>
+          <div class="field">
+            <label for="globalApiKeyInput">默认 API Key</label>
+            <input id="globalApiKeyInput" type="password" placeholder="输入默认 sk-..." />
+          </div>
+        </div>
+      </details>
+
+      <div class="row" style="margin-top:4px;">
+        <button type="button" class="btn" id="testBtn">测试连接</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn" id="openAppBtn">打开 ReadOS</button>
+          <button type="button" class="btn btn-primary" id="saveBtn">保存设置</button>
+        </div>
+      </div>
+      <div id="feedbackMsg" class="msg"></div>
+    </div>
+
+    <div class="footer-note">默认保持原生 ReadOS；开启 BYOK 后才按需懒加载所选运行时。</div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

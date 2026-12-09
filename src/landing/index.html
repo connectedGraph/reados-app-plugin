@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ReadOS BYOK · Tampermonkey 油猴脚本安装指南</title>
+  <meta name="description" content="一键安装 ReadOS BYOK Tampermonkey 油猴脚本：登录页静默，进入 /app 登录后将 AI 推理接管至自有模型与本地沙盒，同时跨接口共享云端资料库文件。" />
+  <link rel="icon" type="image/png" href="./icons/icon128.png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('reados-byok-landing-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else {
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --surface-muted: #eff4f1;
+      --ink: #17211c;
+      --ink-soft: #4e5e56;
+      --ink-faint: #75867d;
+      --line: rgba(24, 42, 33, 0.10);
+      --line-strong: rgba(24, 42, 33, 0.18);
+      --accent: #3d6b56;
+      --accent-hover: #2f5544;
+      --accent-soft: #e6f1eb;
+      --accent-ink: #214937;
+      --warn-bg: #fcf6e9;
+      --warn-line: #ecd7ad;
+      --warn-ink: #724f11;
+      --code-bg: #eef2ef;
+      --shadow-sm: 0 1px 2px rgba(18, 32, 24, 0.05);
+      --shadow-md: 0 10px 30px -12px rgba(18, 32, 24, 0.14);
+      --radius: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0c110f;
+      --surface: #131b18;
+      --surface-muted: #19231f;
+      --ink: #e8efeb;
+      --ink-soft: #a6b6ae;
+      --ink-faint: #788980;
+      --line: rgba(232, 239, 235, 0.10);
+      --line-strong: rgba(232, 239, 235, 0.18);
+      --accent: #68aa8b;
+      --accent-hover: #7ec0a1;
+      --accent-soft: rgba(104, 170, 139, 0.14);
+      --accent-ink: #a2dbbf;
+      --warn-bg: rgba(190, 134, 34, 0.14);
+      --warn-line: rgba(230, 176, 82, 0.28);
+      --warn-ink: #f0cb83;
+      --code-bg: #1b2520;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 16px 40px -16px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    code, pre { font-family: var(--font-mono); }
+
+    .wrap {
+      width: min(1140px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 58px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+    .nav a:hover { color: var(--ink); }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { color: var(--ink); border-color: var(--accent); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .btn-primary { color: #09130e; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-sm { min-height: 32px; padding: 0 12px; font-size: 12.5px; border-radius: 8px; }
+
+    /* Hero */
+    .hero {
+      padding: 54px 0 48px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+    .hero h1 {
+      margin: 14px 0 14px;
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 3.8vw, 44px);
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+    .hero-sub {
+      margin: 0 0 24px;
+      color: var(--ink-soft);
+      font-size: 15.5px;
+      max-width: 560px;
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12.5px;
+      color: var(--ink-faint);
+      font-family: var(--font-mono);
+    }
+    .copy-feedback {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+      display: none;
+    }
+    .copy-feedback.is-warn {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border-color: var(--warn-line);
+    }
+
+    /* Stage Mockup */
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line);
+    }
+    .stage-url {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-soft);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .stage-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+    .stage-tab {
+      border: 0;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .stage-tab.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+    html[data-theme="dark"] .stage-tab.is-active { color: #09130e; }
+    .stage-body {
+      padding: 16px;
+      min-height: 290px;
+    }
+    .stage-pane { display: none; }
+    .stage-pane.is-active { display: block; }
+
+    .mock-auth {
+      max-width: 290px;
+      margin: 18px auto;
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      text-align: center;
+    }
+    .mock-auth h3 { margin: 0 0 6px; font-size: 15px; }
+    .mock-auth p { margin: 0 0 12px; font-size: 12px; color: var(--ink-soft); }
+    .mock-input {
+      height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      margin-bottom: 8px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      color: var(--ink-faint);
+    }
+    .mock-pill-muted {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: var(--surface-muted);
+      color: var(--ink-faint);
+      border: 1px solid var(--line);
+    }
+
+    .mock-workspace {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 10px;
+    }
+    .mock-col {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      background: var(--bg);
+      font-size: 12px;
+    }
+    .mock-tree-item {
+      padding: 4px 6px;
+      border-radius: 6px;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mock-tree-item.is-hi {
+      background: var(--accent-soft);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+    .mock-top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .mock-bubble-user {
+      margin-left: auto;
+      max-width: 85%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .mock-fold {
+      font-size: 11.5px;
+      color: var(--ink-faint);
+      padding: 5px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 8px;
+    }
+    .mock-answer {
+      font-size: 12px;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .stage-foot {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-soft);
+    }
+
+    /* Sections */
+    .section {
+      padding: 44px 0;
+      border-top: 1px solid var(--line);
+    }
+    .section-head {
+      margin-bottom: 24px;
+    }
+    .section-head h2 {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 26px;
+      letter-spacing: -0.015em;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 14.5px;
+    }
+
+    /* Steps */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-ink);
+      background: var(--accent-soft);
+      display: inline-block;
+      width: fit-content;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .step-card h3 {
+      margin: 0;
+      font-size: 16.5px;
+    }
+    .step-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+    .manager-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 4px;
+    }
+    .manager-link {
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .manager-link:hover {
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .callout-warn {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      color: var(--warn-ink);
+      font-size: 13px;
+    }
+    .callout-warn strong { font-weight: 700; }
+
+    /* Dual-track table */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .arch-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .arch-card h3 {
+      margin: 0 0 10px;
+      font-size: 15.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .arch-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--ink-soft);
+    }
+    .route-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .route-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .route-item code {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-ink);
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .route-desc {
+      display: block;
+      margin-top: 3px;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+    }
+
+    /* Capabilities */
+    .caps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .cap-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .cap-card h3 { margin: 0 0 6px; font-size: 15px; }
+    .cap-card p { margin: 0; font-size: 13px; color: var(--ink-soft); }
+
+    /* Compare table */
+    .compare-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      background: var(--surface-muted);
+      font-weight: 600;
+      color: var(--ink);
+    }
+    tr:last-child td { border-bottom: 0; }
+    td code {
+      font-size: 12px;
+      background: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+
+    /* FAQ */
+    .faq-list {
+      display: grid;
+      gap: 10px;
+    }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    summary {
+      font-weight: 600;
+      font-size: 14.5px;
+      cursor: pointer;
+    }
+    details p {
+      margin: 8px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 40px;
+      font-size: 12.5px;
+      color: var(--ink-faint);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .hero-grid, .steps-grid, .arch-grid, .caps-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav { display: none; }
+      .mock-workspace { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .topbar-inner { gap: 10px; }
+      .brand-sub { display: none; }
+      .stage-head { flex-wrap: wrap; gap: 8px; }
+      .stage-url { max-width: 100%; }
+      .hero-ctas .btn { white-space: normal; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">R</span>
+        <span>ReadOS BYOK<span class="brand-sub"> · 油猴安装页</span></span>
+      </a>
+      <nav class="nav" aria-label="页面导航">
+        <a href="#install">三步安装</a>
+        <a href="#architecture">双轨分流</a>
+        <a href="#capabilities">核心能力</a>
+        <a href="#versions">版本对照</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" id="themeToggle" class="icon-btn">切换主题</button>
+        <a class="btn btn-primary btn-sm" href="./reados-byok.user.js" id="topInstallBtn">安装脚本</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow">TAMPERMONKEY USERSCRIPT · v{{VERSION}} · {{SCRIPT_SIZE}}</span>
+          <h1>极轻懒加载，<br>按需开启免费版 ReadOS</h1>
+          <p class="hero-sub">
+            装入 Tampermonkey 后入口极轻（仅 <strong>{{SCRIPT_SIZE}}</strong>）：未登录页面<strong>完全静默</strong>；登录 <code>reados.ai</code>（无论 <code>/</code> 还是 <code>/app</code>）后默认保持原生 ReadOS 并自动启用 <strong>O(1) 资料库防卡顿加速</strong>，仅当你主动点击<strong>「开启免费 BYOK」</strong>并填好 API Key 后，才按需懒加载 <strong>JS Runtime（轻量极速）</strong> 或 <strong>Kernel Runtime（Linux Wasm 内核）</strong>，并实时显示进度。
+          </p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="./reados-byok.user.js" id="heroInstallBtn">一键安装油猴脚本 (.user.js)</a>
+            <button type="button" class="btn btn-secondary" id="copyScriptBtn">复制脚本源码（手动粘贴）</button>
+            <a class="btn btn-secondary" href="https://reados.ai/" target="_blank" rel="noopener">前往 ReadOS ↗</a>
+          </div>
+          <div class="hero-meta">
+            <span>匹配：https://reados.ai/*</span>
+            <span>时机：@run-at document-start</span>
+            <span>跨域：GM_xmlhttpRequest</span>
+            <span>构建：{{BUILD_DATE}}</span>
+          </div>
+          <div id="actionFeedback" class="copy-feedback" role="status"></div>
+        </div>
+
+        <div class="stage-card" aria-label="插件状态预览">
+          <div class="stage-head">
+            <span class="stage-url" id="stageUrlText">https://reados.ai/（未登录）</span>
+            <div class="stage-tabs" role="tablist">
+              <button type="button" class="stage-tab is-active" data-stage="silent">登录前 · 静默</button>
+              <button type="button" class="stage-tab" data-stage="active">登录后 · 接管</button>
+            </div>
+          </div>
+          <div class="stage-body">
+            <div class="stage-pane is-active" data-pane="silent">
+              <div class="mock-auth">
+                <h3>登录 ReadOS</h3>
+                <p>输入你的免费或普通账号邮箱与密码</p>
+                <div class="mock-input">user@example.com</div>
+                <div class="mock-input">••••••••••••</div>
+                <div class="btn btn-primary btn-sm" style="width:100%;pointer-events:none;">登录</div>
+                <div class="mock-pill-muted">插件处于静默状态：零 DOM 注入 · 零 API 改写</div>
+              </div>
+            </div>
+            <div class="stage-pane" data-pane="active">
+              <div style="text-align:center;">
+                <span class="mock-top-pill">BYOK · workbuddy/glm-5.3-flash</span>
+              </div>
+              <div class="mock-workspace">
+                <div class="mock-col">
+                  <div style="font-weight:600;margin-bottom:6px;">云端资料库（按需挂载）</div>
+                  <div class="mock-tree-item">[目录] CS329Z-中文讲义</div>
+                  <div class="mock-tree-item">[目录] PDF效果演示</div>
+                  <div class="mock-tree-item">[目录] 中文报告模板</div>
+                  <div class="mock-tree-item">[文档] 项目文档模板.docx</div>
+                  <div class="mock-tree-item is-hi">[对话] 本地 BYOK 对话</div>
+                </div>
+                <div class="mock-col">
+                  <div class="mock-bubble-user">运行 reados-info 并读取云端 README 前 5 行</div>
+                  <div class="mock-fold">已处理 26s · 执行资料库命令 2 条 · 推理摘要</div>
+                  <div class="mock-answer">
+                    已从云端按需水合 <code>来源清单.md</code> 与资料目录（2191 文件 / 417 目录）。本次对话走自有网关生成，ReadOS 官方付费 <code>/turn</code> 请求为 0。
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stage-foot">
+            <span id="stageFootLeft">AUTH GATE: SILENT UNTIL /api/auth/me RETURNS USER</span>
+            <span>ZERO /api/threads/*/turn</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>三步完成安装并启用</h2>
+          <p>支持 Tampermonkey（篡改猴）或 ScriptCat（脚本猫）；安装后随访问 <code>reados.ai</code> 自动生效。</p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">STEP 01</span>
+            <h3>装好用户脚本管理器</h3>
+            <p>浏览器需先安装支持 <code>GM_xmlhttpRequest</code> 与 <code>@run-at document-start</code> 的脚本管理器。</p>
+            <div class="manager-links">
+              <a class="manager-link" href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">Chrome 篡改猴 ↗</a>
+              <a class="manager-link" href="https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd" target="_blank" rel="noopener">Edge 篡改猴 ↗</a>
+              <a class="manager-link" href="https://addons.mozilla.org/firefox/addon/tampermonkey/" target="_blank" rel="noopener">Firefox 篡改猴 ↗</a>
+              <a class="manager-link" href="https://docs.scriptcat.org/" target="_blank" rel="noopener">ScriptCat 脚本猫 ↗</a>
+            </div>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">STEP 02</span>
+            <h3>安装 <code>reados-byok.user.js</code></h3>
+            <p>点击本页顶部「一键安装油猴脚本」，篡改猴会自动弹出安装确认界面，点击「安装」即可。</p>
+            <p>若通过本地 <code>file://</code> 打开本页或被拦截，也可点击「复制脚本源码」并在篡改猴仪表盘「新建脚本」粘贴保存（<code>Ctrl+S</code>）。</p>
+          </article>
+
+          <article class="step-card">
+            <span class="step-num">STEP 03</span>
+            <h3>填 Key · 选运行时 · 开启免费版</h3>
+            <p>登录 <code>https://reados.ai/</code> 后，顶部会出现<code>原生模式 · 开启免费 BYOK</code>按钮（默认零插件开销，并内置大资料库 O(1) 加速）。</p>
+            <p>点开 3 步向导：① 填写 API Key；② 选 <strong>JS Runtime</strong>（轻量推荐）或 <strong>Kernel Runtime</strong>（Wasm 内核）；③ 点击开启，实时看进度懒加载并扩展模型选择器 DOM 右侧 BYOK 列。</p>
+          </article>
+        </div>
+
+        <div class="callout-warn">
+          <strong>Chrome / Edge (MV3) 必看提示：</strong> 安装好 Tampermonkey 后，若打开 <code>reados.ai</code> 登录后未见到顶部 <code>BYOK</code> 按钮，请打开 <code>chrome://extensions</code> → 找到 Tampermonkey → 点「详情」→ 开启<strong>「允许用户脚本（Allow User Scripts）」</strong>或右上角「开发者模式」，随后刷新页面即可。
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>原理说明：为什么既不扣官方余额，又能共享云端资料库</h2>
+          <p>插件在 <code>document_start</code> 对页面网络层执行按路径精确分流，绝不把你的私人 API Key 发送给任何第三方。</p>
+        </div>
+
+        <div class="arch-grid">
+          <div class="arch-card">
+            <h3>保留直连 ReadOS 云端 <span class="arch-tag">accounts & library</span></h3>
+            <ul class="route-list">
+              <li class="route-item">
+                <code>/api/auth/*</code>
+                <span class="route-desc">原样透传登录、注册与会话检验，仅在拿到有效 <code>user</code> 对象后才解锁插件行为。</span>
+              </li>
+              <li class="route-item">
+                <code>GET /api/library</code> &amp; <code>/api/storage</code>
+                <span class="route-desc">真实读取官方云端目录与文件元数据，合并本地 BYOK 对话并保持 <code>thread ↔ locations</code> 1:1 对应。</span>
+              </li>
+              <li class="route-item">
+                <code>GET /api/files/:id/content</code>
+                <span class="route-desc">仅当大模型真正执行 <code>read</code> / <code>read_pdf</code> / shell 读取某文件时，按版本哈希惰性拉取单文件字节。</span>
+              </li>
+              <li class="route-item">
+                <code>PUT /api/files/:id/text</code> &amp; <code>/structure</code>
+                <span class="route-desc">工作区内对云端文本、新建产物、PDF 大纲与知识地图的改动可双向写回官方账号。</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="arch-card">
+            <h3>本地运行时 + 油猴后台代发 <span class="arch-tag">BYOK & sandbox</span></h3>
+            <ul class="route-list">
+              <li class="route-item">
+                <code>POST /api/threads/:id/turn</code> &amp; <code>/settings</code>
+                <span class="route-desc">完全由浏览器内 <code>@chuqing/jsa-core</code> + IndexedDB 接管执行，永不发送付费 AI 推理请求给官方。</span>
+              </li>
+              <li class="route-item">
+                <code>/api/codex/models</code> &amp; DOM 并列扩展
+                <span class="route-desc">保留 ReadOS 原生模型列的同时，在模型选择器弹窗右侧注入并列的 <strong>BYOK 自有模型</strong> 清单，显示名与协议一目了然。</span>
+              </li>
+              <li class="route-item">
+                <code>Chat / Anthropic / Responses</code> 三协议流式引擎
+                <span class="route-desc">支持为不同模型分别绑定 <code>/v1/chat/completions</code>、<code>/v1/messages</code> 或 <code>/v1/responses</code>，并通过 <code>GM_xmlhttpRequest</code> 免 CORS 转发。</span>
+              </li>
+              <li class="route-item">
+                <code>HTMLIFrameElement.prototype.srcdoc</code>
+                <span class="route-desc">向转录沙盒注入 DIL 扩展图表/图标增强与本地图像票据解析桥。</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="capabilities">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>内置工具与自研对等能力</h2>
+          <p>在无后端容器的前提下，由浏览器沙盒与油猴特权网络复现 ReadOS 核心阅读与研究工作流。</p>
+        </div>
+        <div class="caps-grid">
+          <div class="cap-card">
+            <h3>惰性云端 VFS 挂载</h3>
+            <p>几千个云端文件秒级建索引，不占满浏览器配额；真正调用 <code>read</code> / <code>read_pdf</code> 才拉取内容并缓存修订版本。</p>
+          </div>
+          <div class="cap-card">
+            <h3>just-bash 与自研命令</h3>
+            <p>内置 <code>/workspace</code> 内存/IDB 终端，支持标准 bash 及 <code>pdf</code>（大纲/页码/提取）、<code>km</code>（知识地图）、<code>dil check</code>、<code>reados-info</code>。</p>
+          </div>
+          <div class="cap-card">
+            <h3>免跨域联网与引用</h3>
+            <p>通过油猴后台发出 <code>web_search</code> 与 <code>web_fetch</code> 请求并推送 <code>reados/webCitations</code>，无浏览器 CORS 报错。</p>
+          </div>
+          <div class="cap-card">
+            <h3>并行子智能体调研</h3>
+            <p>提供 <code>spawn_subagent</code> 工具拆分子章节精读与检索任务，前端同步展示 <code>subAgentActivity</code> 进度卡片。</p>
+          </div>
+          <div class="cap-card">
+            <h3>生图与交互式可视化</h3>
+            <p>支持 <code>generate_image</code>、<code>save_artifact</code> 与 <code>save_visualization</code>，并补齐 DIL 折线图、面积图与扩展图标。</p>
+          </div>
+          <div class="cap-card">
+            <h3>多模型三协议原生选择器</h3>
+            <p>支持任意添加多条 <code>Chat Completions</code> / <code>Anthropic Messages</code> / <code>Responses API</code> 配置、自定义显示名（ID 自动生成），并在 ReadOS 原生模型菜单右侧自动新增 BYOK 清单列。</p>
+          </div>
+          <div class="cap-card">
+            <h3>数据按账号本地隔离</h3>
+            <p>本地对话、记忆摘要与用量记录均以登录用户 <code>user.id</code> 为索引存入 IndexedDB；API Key 存放在油猴扩展存储内。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="versions">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>油猴脚本版 vs Chrome 扩展版怎么选</h2>
+          <p>同一份核心运行时代码，面向不同分发方式提供两种产物，可按需任选其一（请勿在同浏览器同时启用两份）。</p>
+        </div>
+        <div class="compare-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>维度</th>
+                <th>Tampermonkey 油猴版 (<code>reados-byok.user.js</code>)</th>
+                <th>Chrome MV3 扩展版 (<code>dist/</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>安装门槛</td>
+                <td>装好 Tampermonkey 后<strong>点击链接一键安装</strong>，支持 <code>@downloadURL</code> 自动更新</td>
+                <td>需下载解压后在 <code>chrome://extensions</code> 手动加载已解压目录</td>
+              </tr>
+              <tr>
+                <td>流式与跨域请求</td>
+                <td><code>GM_xmlhttpRequest</code>（首次外连域名需在弹窗点一次允许）</td>
+                <td>扩展 Service Worker 后台原生转发（免额外弹窗提示）</td>
+              </tr>
+              <tr>
+                <td>PDF Worker / WASM 资源</td>
+                <td>自动从脚本安装来源的 <code>./assets/agent-sdk/</code> 拉取（可手动配置）</td>
+                <td><code>web_accessible_resources</code> 完全离线打包内置，零外网依赖</td>
+              </tr>
+              <tr>
+                <td>适用人群</td>
+                <td>日常使用、分享给同学/朋友直接点击链接安装</td>
+                <td>极简离线环境、需要工具栏独立弹窗面板（<code>popup.html</code>）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>常见问题</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>为什么首次调用自己的接口或联网搜索时，Tampermonkey 会弹出确认框？</summary>
+            <p>脚本声明了 <code>@connect *</code> 以支持你自由填写真实网关（如 DeepSeek、OpenAI、本地 <code>127.0.0.1:8787</code> 或任意代理域名）。首次向外域发请求时，Tampermonkey 会询问是否允许访问该域名，点击<strong>「始终允许域名」</strong>即可一劳永逸。</p>
+          </details>
+          <details>
+            <summary>本地直接双击 <code>index.html</code>（<code>file://</code>）为什么点击安装没有唤起篡改猴？</summary>
+            <p>现代 Chrome/Edge 默认不允许扩展劫持 <code>file://</code> 本地链接，除非在 Tampermonkey 扩展详情开启「允许访问文件网址」，或者用本地 HTTP 服务托管 <code>dist-landing/</code>（如 <code>python3 -m http.server 4173 -d dist-landing</code>），或直接点击本页「复制脚本源码」粘贴进篡改猴新建脚本中。</p>
+          </details>
+          <details>
+            <summary>在油猴脚本中使用 <code>read_pdf</code> 解析大型 PDF 需要什么条件？</summary>
+            <p>脚本通过 <code>GM_info.script.downloadURL</code> 自动识别同源目录下的 <code>assets/agent-sdk/</code>（内含 <code>document-reader.mjs</code> 与 <code>pdf.worker.min.mjs</code>）。若你是手动复制源码安装，可在 <code>BYOK</code> 设置弹窗的「油猴扩展资源目录」输入框填写托管地址（例如部署后的 <code>https://你的域名/assets/agent-sdk/</code>）。</p>
+          </details>
+          <details>
+            <summary>能和 Chrome MV3 扩展版同时打开吗？</summary>
+            <p>不能同时启用，否则会重复劫持 <code>window.fetch</code>。二选一即可。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>ReadOS BYOK Plugin · v{{VERSION}} · 仅在已登录 <code>https://reados.ai/</code> 后生效</span>
+      <span>本地预览站点：<code>python3 -m http.server 4173 -d dist-landing</code></span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Theme toggle
+      var themeBtn = document.getElementById('themeToggle');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+          var next = cur === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('reados-byok-landing-theme', next); } catch (e) {}
+        });
+      }
+
+      // Interactive stage tabs
+      var tabs = document.querySelectorAll('.stage-tab');
+      var panes = document.querySelectorAll('.stage-pane');
+      var urlEl = document.getElementById('stageUrlText');
+      var footEl = document.getElementById('stageFootLeft');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var target = tab.getAttribute('data-stage');
+          tabs.forEach(function (t) { t.classList.toggle('is-active', t === tab); });
+          panes.forEach(function (p) { p.classList.toggle('is-active', p.getAttribute('data-pane') === target); });
+          if (target === 'silent') {
+            if (urlEl) urlEl.textContent = 'https://reados.ai/（未登录）';
+            if (footEl) footEl.textContent = 'AUTH GATE: SILENT UNTIL /api/auth/me RETURNS USER';
+          } else {
+            if (urlEl) urlEl.textContent = 'https://reados.ai/（已登录工作区）';
+            if (footEl) footEl.textContent = 'ACTIVE: BYOK + O(1) LIBRARY ACCEL';
+          }
+        });
+      });
+
+      var feedback = document.getElementById('actionFeedback');
+      function showFeedback(text, isWarn) {
+        if (!feedback) return;
+        feedback.textContent = text;
+        feedback.className = 'copy-feedback' + (isWarn ? ' is-warn' : '');
+        feedback.style.display = 'block';
+      }
+
+      function warnIfFileProtocol(ev) {
+        if (window.location.protocol === 'file:') {
+          showFeedback('检测到当前以 file:// 方式打开：如未开启「允许访问文件网址」，请改用 HTTP 托管或点击右侧「复制脚本源码」手动粘贴进 Tampermonkey。', true);
+        }
+      }
+      var heroInstallBtn = document.getElementById('heroInstallBtn');
+      var topInstallBtn = document.getElementById('topInstallBtn');
+      if (heroInstallBtn) heroInstallBtn.addEventListener('click', warnIfFileProtocol);
+      if (topInstallBtn) topInstallBtn.addEventListener('click', warnIfFileProtocol);
+
+      var copyBtn = document.getElementById('copyScriptBtn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', async function () {
+          try {
+            var resp = await fetch('./reados-byok.user.js');
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            var text = await resp.text();
+            var hostedBase = new URL('./', window.location.href).href;
+            text = text.replace(/__READOS_BYOK_BASE_PLACEHOLDER__/g, hostedBase);
+            await navigator.clipboard.writeText(text);
+            showFeedback('已复制完整 Tampermonkey 脚本源码（reados-byok.user.js，已内嵌资源基址 ' + hostedBase + '）到剪贴板！请打开篡改猴「添加新脚本」全选粘贴保存。', false);
+          } catch (err) {
+            showFeedback('当前浏览器上下文无法自动读取本地脚本（常见于 file:// 打开）。请先通过 HTTP 服务打开本页（python3 -m http.server 4173 -d dist-landing），或直接用编辑器打开 dist-landing/reados-byok.user.js。', true);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

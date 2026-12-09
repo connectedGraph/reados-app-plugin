@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "ReadOS BYOK Plugin",
+  "version": "0.1.0",
+  "description": "未登录完全静默，登录 reados.ai 工作区后激活：内置 100x 资料库防卡顿加速，按需将 AI 推理接管至自有模型与本地沙盒，并跨接口共享云端资料库文件。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://reados.ai/*",
+    "https://www.reados.ai/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ReadOS BYOK Plugin",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://reados.ai/*",
+        "https://www.reados.ai/*"
+      ],
+      "js": [
+        "isolated-bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "https://reados.ai/*",
+        "https://www.reados.ai/*"
+      ],
+      "js": [
+        "main-world.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*",
+        "assets/agent-sdk/*",
+        "assets/unkernel/*",
+        "vendor/reados/*"
+      ],
+      "matches": [
+        "https://reados.ai/*",
+        "https://www.reados.ai/*"
+      ]
+    }
+  ]
+}

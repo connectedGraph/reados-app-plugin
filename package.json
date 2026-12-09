@@ -1,0 +1,23 @@
+{
+  "name": "reados-app-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome MV3 extension that activates inside https://reados.ai/app after login, routing AI turns to user-configured BYOK models and local just-bash sandbox while sharing ReadOS cloud library files.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@chuqing/jsa-core": "file:/home/rap/0_workspace/02_projects/Qing/packages/agent-sdk",
+    "unkernel": "file:/home/rap/0_workspace/02_projects/reados-browser/node_modules/unkernel",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.1.37",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}
