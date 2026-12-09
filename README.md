@@ -8,9 +8,15 @@
 
 同时提供两种产物：Chrome MV3 扩展（`dist/`）与 Tampermonkey 用户脚本 + 安装落地页（`dist-landing/`）。
 
-![上游 reados.ai 工作区](docs/screenshots/reados-upstream-app.png)
+官方未登录首页：
 
-截图取自官方 `reados.ai` 工作区（本仓库未加载任何自有界面）。
+![reados.ai 未登录首页](docs/screenshots/reados-home.png)
+
+官方工作区（左为资料库，中间打开 PDF，右侧为历史会话）：
+
+![reados.ai 工作区：打开 PDF 与会话](docs/screenshots/reados-upstream-app.png)
+
+两张截图均取自官方站点，未加载本仓库的任何自有界面。
 
 ## 设计约束
 
